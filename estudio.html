@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio de tu ordenador · Velorva.es · Informe de Claude</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#131722; --panel2:#171c29; --border:#232a3a;
+    --text:#e8ecf4; --muted:#8b93a7; --accent:#7c9eff;
+    --ok:#5eead4; --warn:#f3b95f; --bad:#f37272; --purple:#c084fc;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:radial-gradient(1200px 600px at 15% -10%, #1a2036 0%, var(--bg) 60%);
+    color:var(--text); font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    line-height:1.6; padding-bottom:60px; }
+  code{ background:rgba(255,255,255,0.07); padding:1px 6px; border-radius:4px; font-size:0.9em; }
+
+  .demo-banner{ background:linear-gradient(90deg, rgba(192,132,252,0.18), rgba(124,158,255,0.12));
+    border-bottom:1px solid rgba(192,132,252,0.35); padding:11px 6vw; font-size:13px; color:#e2d5fb; }
+  .demo-banner b{ color:var(--purple); }
+
+  header{ padding:40px 6vw 26px; border-bottom:1px solid var(--border); }
+  header .kicker{ color:var(--ok); font-size:12.5px; letter-spacing:2px; text-transform:uppercase; font-weight:700; }
+  header h1{ font-size:clamp(23px,3.4vw,36px); margin:8px 0 10px; letter-spacing:-0.5px; }
+  header p{ color:var(--muted); max-width:800px; font-size:15px; margin:0; }
+  .meta{ display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
+  .meta div{ background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    padding:8px 14px; font-size:12.5px; color:var(--muted); }
+  .meta div b{ color:var(--text); }
+
+  nav.tabs{ position:sticky; top:0; z-index:60; background:rgba(11,13,18,0.94); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border); padding:0 6vw; display:flex; gap:2px; overflow-x:auto; }
+  nav.tabs button{ background:none; border:none; color:var(--muted); font-size:14px; font-weight:600;
+    padding:15px 15px; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  nav.tabs button.active{ color:var(--text); border-bottom-color:var(--accent); }
+  nav.tabs button:hover{ color:var(--text); }
+
+  main{ padding:32px 6vw 0; max-width:1200px; margin:0 auto; }
+  section.view{ display:none; animation:fade .3s ease; }
+  section.view.active{ display:block; }
+  @keyframes fade{ from{opacity:0;transform:translateY(6px);} to{opacity:1;transform:translateY(0);} }
+  h2.st{ font-size:21px; margin:0 0 6px; }
+  p.sub{ color:var(--muted); margin:0 0 26px; max-width:800px; font-size:14.5px; }
+  h3.group{ font-size:13.5px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin:34px 0 14px; }
+
+  .kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:12px; }
+  .kpi{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; }
+  .kpi .v{ font-size:26px; font-weight:700; }
+  .kpi .l{ font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .kpi.ok .v{ color:var(--ok); } .kpi.warn .v{ color:var(--warn); } .kpi.bad .v{ color:var(--bad); }
+  .kpi.acc .v{ color:var(--accent); }
+
+  .finding{ background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--accent);
+    border-radius:12px; padding:16px 20px; margin-bottom:12px; }
+  .finding.ok{ border-left-color:var(--ok); }
+  .finding.warn{ border-left-color:var(--warn); }
+  .finding.bad{ border-left-color:var(--bad); }
+  .finding h4{ margin:0 0 10px; font-size:15.5px; }
+  .finding .line{ display:flex; gap:10px; margin-bottom:6px; font-size:13.5px; align-items:flex-start; }
+  .finding .line .tagf{ flex:none; font-size:10px; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;
+    padding:2px 8px; border-radius:6px; margin-top:3px; min-width:74px; text-align:center; }
+  .t-hecho{ background:rgba(94,234,212,0.14); color:var(--ok); }
+  .t-inter{ background:rgba(124,158,255,0.14); color:var(--accent); }
+  .t-prop{ background:rgba(243,185,95,0.14); color:var(--warn); }
+  .finding .line span{ color:var(--muted); }
+  .finding .line.h span{ color:var(--text); }
+
+  .status-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+  .sc{ background:var(--panel); border:1px solid var(--border); border-radius:13px; padding:15px 17px; }
+  .sc .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:8px; }
+  .d-ok{ background:var(--ok); } .d-warn{ background:var(--warn); } .d-bad{ background:var(--bad); }
+  .sc h4{ margin:0 0 6px; font-size:14.5px; display:flex; align-items:center; }
+  .sc p{ margin:0; font-size:12.8px; color:var(--muted); }
+
+  .usecase{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:17px 19px; margin-bottom:12px; }
+  .usecase .top{ display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  .usecase h4{ margin:0 0 6px; font-size:15.5px; }
+  .usecase .why{ color:var(--muted); font-size:13.3px; margin:0 0 12px; }
+  .usecase .badge{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px;
+    padding:3px 9px; border-radius:8px; white-space:nowrap; background:rgba(124,158,255,0.13); color:var(--accent); }
+  .saybox{ background:#0d1017; border:1px dashed var(--border); border-radius:10px; padding:11px 14px;
+    display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; }
+  .saybox em{ font-style:normal; color:#cfd8ea; font-size:13px; font-family:'Cascadia Code',Consolas,monospace; }
+  .saybox button{ background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    font-size:11.5px; font-weight:700; padding:6px 12px; border-radius:7px; cursor:pointer; white-space:nowrap; }
+  .saybox button:hover{ border-color:var(--accent); color:var(--accent); }
+
+  .twrap{ overflow-x:auto; border:1px solid var(--border); border-radius:14px; }
+  table.t{ width:100%; border-collapse:collapse; font-size:13.3px; min-width:640px; }
+  table.t th, table.t td{ padding:12px 14px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  table.t th{ background:var(--panel2); font-size:11.5px; text-transform:uppercase; letter-spacing:0.6px; color:var(--muted); }
+  table.t tr:last-child td{ border-bottom:none; }
+  .pill{ font-size:10.5px; font-weight:700; padding:2px 9px; border-radius:20px; white-space:nowrap; }
+  .p-alto{ background:rgba(94,234,212,0.14); color:var(--ok); }
+  .p-medio{ background:rgba(243,185,95,0.14); color:var(--warn); }
+  .p-bajo{ background:rgba(255,255,255,0.06); color:var(--muted); }
+  .p-claude{ background:rgba(124,158,255,0.14); color:var(--accent); }
+  .p-tu{ background:rgba(192,132,252,0.14); color:var(--purple); }
+
+  .week{ background:var(--panel); border:1px solid var(--border); border-radius:13px; padding:17px 20px; margin-bottom:12px;
+    border-left:3px solid var(--accent); }
+  .week .n{ font-size:11.5px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--accent); }
+  .week h4{ margin:5px 0 8px; font-size:16px; }
+  .week ul{ margin:0; padding-left:18px; color:var(--muted); font-size:13.4px; }
+  .week li{ margin-bottom:5px; }
+  .week.w2{ border-left-color:var(--ok); } .week.w2 .n{ color:var(--ok); }
+  .week.w3{ border-left-color:var(--warn); } .week.w3 .n{ color:var(--warn); }
+  .week.w4{ border-left-color:var(--purple); } .week.w4 .n{ color:var(--purple); }
+
+  .callout{ background:rgba(94,234,212,0.07); border:1px solid rgba(94,234,212,0.25);
+    border-radius:13px; padding:16px 19px; margin:24px 0; font-size:14px; }
+  .callout b{ color:var(--ok); }
+  .limits{ background:rgba(243,114,114,0.06); border:1px solid rgba(243,114,114,0.22);
+    border-radius:13px; padding:16px 19px; font-size:13.5px; }
+  .limits b{ color:var(--bad); }
+  .limits ul{ margin:9px 0 0; padding-left:18px; color:var(--muted); }
+  .limits li{ margin-bottom:5px; }
+  .vocab{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:10px; }
+  .vterm{ background:var(--panel2); border:1px solid var(--border); border-radius:11px; padding:12px 14px; font-size:12.8px; }
+  .vterm b{ color:var(--ok); }
+  .vterm div{ color:var(--muted); margin-top:3px; }
+  footer{ text-align:center; color:var(--muted); font-size:12px; padding:44px 6vw 0; }
+</style>
+</head>
+<body>
+
+<div class="demo-banner"><b>DEMO</b> — Así se vería el informe que Claude genera al configurarse para Velorva.es. Los datos de esta página son un ejemplo ilustrativo; el informe real llevará los datos verdaderos del ordenador.</div>
+
+<header>
+  <div class="kicker">Informe de primera sesión · Generado por Claude · Velorva.es</div>
+  <h1>Esto es lo que he averiguado de tu ordenador y de tu negocio</h1>
+  <p>He mirado tu equipo sin tocar nada: solo he leído nombres de carpetas, tamaños, fechas y qué programas tienes. Con eso he deducido cómo llevas Velorva.es día a día y en qué te puedo quitar tiempo de encima. Todo lo que sigue está separado entre <b>lo que he comprobado</b> y <b>lo que supongo</b>. La parte de servidor e infraestructura la sigue llevando Javier — yo me centro en marketing, pedidos y gestión.</p>
+  <div class="meta">
+    <div>Equipo: <b>PC de escritorio · Windows 11</b></div>
+    <div>Propietario: <b>Rubén · Velorva.es</b></div>
+    <div>Perfil detectado: <b>E-commerce de producto único, autónomo</b></div>
+    <div>Alcance: <b>Solo lectura</b></div>
+    <div>Duración: <b>38 minutos</b></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="resumen">1 · Resumen</button>
+  <button class="tab-btn" data-tab="estado">2 · Cómo he quedado configurado</button>
+  <button class="tab-btn" data-tab="ayuda">3 · En qué te puedo ayudar</button>
+  <button class="tab-btn" data-tab="mejoras">4 · Mejoras propuestas</button>
+  <button class="tab-btn" data-tab="plan">5 · Tus próximas 4 semanas</button>
+</nav>
+
+<main>
+
+<!-- ===== RESUMEN ===== -->
+<section class="view active" id="resumen">
+  <h2 class="st">Lo más importante, en un minuto</h2>
+  <p class="sub">Si solo lees una pantalla, que sea esta.</p>
+
+  <div class="kpis">
+    <div class="kpi acc"><div class="v">3</div><div class="l">tareas repetitivas del negocio que puedo asumir</div></div>
+    <div class="kpi warn"><div class="v">47 GB</div><div class="l">de vídeo en bruto sin organizar ni duplicados fuera</div></div>
+    <div class="kpi ok"><div class="v">~6 h</div><div class="l">estimadas al mes que puedo ahorrarte</div></div>
+    <div class="kpi bad"><div class="v">2</div><div class="l">permisos que me faltan para ayudarte más (navegador y correo)</div></div>
+  </div>
+
+  <div class="callout"><b>En una frase:</b> llevas Velorva.es prácticamente solo — grabas, editas, publicas, gestionas pedidos y facturas — y ahí es exactamente donde más te puedo ayudar. Con la configuración actual ya puedo empezar hoy con guiones y organización; para pedidos y clientes hace falta que autorices dos permisos más.</div>
+
+  <h3 class="group">Qué he encontrado</h3>
+
+  <div class="finding ok">
+    <h4>Reescribes cada guion desde cero</h4>
+    <div class="line"><span class="tagf t-hecho">Hecho</span><span class="hh">En tu carpeta de contenido hay 62 documentos de guion con nombres como <code>guion_v1</code>, <code>guion_final</code>, <code>guion_final2_bueno</code>, sin ninguna plantilla base común.</span></div>
+    <div class="line"><span class="tagf t-inter">Deduzco</span><span>Cada vídeo empieza de cero en vez de partir de una estructura que ya funciona, y hay revisiones repetidas del mismo guion.</span></div>
+    <div class="line"><span class="tagf t-prop">Propongo</span><span>Montarte una plantilla de guion con gancho, desarrollo y llamada a la acción, y un banco de ganchos que ya te han funcionado, para que solo tengas que adaptarlos.</span></div>
+  </div>
+
+  <div class="finding warn">
+    <h4>El banco de vídeo en bruto está sin organizar</h4>
+    <div class="line"><span class="tagf t-hecho">Hecho</span><span>47 GB en la carpeta de vídeos, con tomas fallidas, duplicados por edición y clips sin etiquetar mezclados con los definitivos.</span></div>
+    <div class="line"><span class="tagf t-inter">Deduzco</span><span>Grabas mucho más de lo que usas y no hay un sistema para separar "material bueno" de "descartado".</span></div>
+    <div class="line"><span class="tagf t-prop">Propongo</span><span>Clasificarlo por producto y fecha, y señalarte qué parece descartable, para que tú apruebes antes de borrar nada.</span></div>
+  </div>
+
+  <div class="finding warn">
+    <h4>Las exportaciones de pedidos de Shopify se acumulan sueltas</h4>
+    <div class="line"><span class="tagf t-hecho">Hecho</span><span>En Descargas hay 34 archivos tipo <code>export_pedidos_marzo.csv</code>, <code>orders_abril.csv</code>, sin consolidar en ningún sitio.</span></div>
+    <div class="line"><span class="tagf t-inter">Deduzco</span><span>Exportas para revisar algo puntual y luego el archivo se queda ahí, mes tras mes.</span></div>
+    <div class="line"><span class="tagf t-prop">Propongo</span><span>Consolidarlos en una sola hoja con el histórico, y avisarte de patrones (devoluciones, productos con incidencias repetidas).</span></div>
+  </div>
+
+  <div class="finding">
+    <h4>Las facturas de autónomo están repartidas entre tres sitios</h4>
+    <div class="line"><span class="tagf t-hecho">Hecho</span><span>Encuentro facturas en Descargas, en el escritorio y en una carpeta "Facturas 2025", sin criterio de trimestre.</span></div>
+    <div class="line"><span class="tagf t-inter">Deduzco</span><span>Las vas guardando donde te pilla el momento, y luego cuesta reunirlas para tu gestoría.</span></div>
+    <div class="line"><span class="tagf t-prop">Propongo</span><span>Organizarlas por trimestre en una sola carpeta, sin tocar su contenido ni tomar ninguna decisión fiscal por ti — eso lo confirma tu gestoría.</span></div>
+  </div>
+
+  <div class="finding bad">
+    <h4>No hay copia de seguridad del material ni de las facturas</h4>
+    <div class="line"><span class="tagf t-hecho">Hecho</span><span>No he detectado ninguna carpeta sincronizada a la nube ni disco externo conectado habitualmente.</span></div>
+    <div class="line"><span class="tagf t-inter">Deduzco</span><span>Si este disco falla, se pierde el material de producto, los guiones y la facturación del negocio.</span></div>
+    <div class="line"><span class="tagf t-prop">Propongo</span><span>Esto es lo más urgente del informe y no depende de mí: conviene resolverlo esta semana, con nube o disco externo.</span></div>
+  </div>
+</section>
+
+<!-- ===== ESTADO ===== -->
+<section class="view" id="estado">
+  <h2 class="st">Cómo he quedado configurado</h2>
+  <p class="sub">Verde = funcionando. Ámbar = falta un paso tuyo. Rojo = no disponible ahora mismo.</p>
+
+  <h3 class="group">Lo que ya funciona</h3>
+  <div class="status-grid">
+    <div class="sc"><h4><span class="dot d-ok"></span>Idioma y tono</h4><p>Español, conciso y directo, explicando el porqué cuando hace falta. Guardado de forma permanente.</p></div>
+    <div class="sc"><h4><span class="dot d-ok"></span>Regla de verificación</h4><p>No doy nada por terminado sin comprobarlo y decirte cómo lo he comprobado.</p></div>
+    <div class="sc"><h4><span class="dot d-ok"></span>Carpeta de trabajo</h4><p><code>Documentos\Velorva</code> conectada y probada: he escrito y leído un archivo real ahí.</p></div>
+    <div class="sc"><h4><span class="dot d-ok"></span>Proyecto con memoria "Velorva.es"</h4><p>Recordará tu producto, tono de marca y decisiones entre sesiones sin que las repitas.</p></div>
+    <div class="sc"><h4><span class="dot d-ok"></span>Vocabulario compartido con Javier</h4><p>Entorno / patas / alas guardados — hablamos en los mismos términos que él usa en la parte técnica.</p></div>
+    <div class="sc"><h4><span class="dot d-ok"></span>Documentos y hojas de cálculo</h4><p>Word, Excel, PDF (incluido leer escaneados) listos para guiones, facturación y seguimiento de pedidos.</p></div>
+  </div>
+
+  <h3 class="group">Pendiente de un paso tuyo</h3>
+  <div class="status-grid">
+    <div class="sc"><h4><span class="dot d-warn"></span>Navegador (Shopify y redes)</h4><p>Falta que autorices el acceso. Sin esto no puedo ver tus pedidos ni tus métricas de TikTok/Instagram directamente.</p></div>
+    <div class="sc"><h4><span class="dot d-warn"></span>Correo</h4><p>Pendiente de tu autorización. Sin él no puedo revisar mensajes de clientes o proveedores.</p></div>
+    <div class="sc"><h4><span class="dot d-warn"></span>Tareas automáticas</h4><p>Te he propuesto tres candidatas (pestaña 4). Ninguna está activa: decides tú.</p></div>
+  </div>
+
+  <h3 class="group">No disponible ahora mismo</h3>
+  <div class="status-grid">
+    <div class="sc"><h4><span class="dot d-bad"></span>Fuera de tu carpeta de Velorva</h4><p>Solo leo el resto del equipo para auditar. Escribir, solo dentro de tu carpeta de trabajo.</p></div>
+    <div class="sc"><h4><span class="dot d-bad"></span>Infraestructura de servidor</h4><p>No toco nada de la parte técnica que lleva Javier (Raspberry Pi/VPS, n8n). Si quieres, te explico esa parte en lenguaje llano, pero no la modifico.</p></div>
+    <div class="sc"><h4><span class="dot d-bad"></span>Calendario</h4><p>No lo pediste. Sin él no puedo prepararte el calendario de publicaciones ni avisarte de vencimientos.</p></div>
+  </div>
+
+  <h3 class="group">Vocabulario que ya compartimos</h3>
+  <div class="vocab">
+    <div class="vterm"><b>Entorno</b><div>Tu ordenador o dispositivo local.</div></div>
+    <div class="vterm"><b>Patas</b><div>Tu red local (LAN).</div></div>
+    <div class="vterm"><b>Alas</b><div>Internet y APIs externas.</div></div>
+  </div>
+
+  <h3 class="group">Mis límites, dichos claramente</h3>
+  <div class="limits">
+    <b>Cosas que conviene que sepas de mí:</b>
+    <ul>
+      <li>Fuera de un proyecto, <b>no recuerdo</b> conversaciones anteriores. Por eso te he creado el proyecto "Velorva.es".</li>
+      <li>No soy tu gestoría: te ayudo a <b>organizar</b> facturas y plazos, pero las decisiones de IVA/IRPF las confirma un profesional.</li>
+      <li>Las tareas automáticas <b>solo se ejecutan con el ordenador encendido</b>.</li>
+      <li><b>Me puedo equivocar.</b> Por eso existe la regla de verificación, y por eso te pido confirmación antes de tocar archivos.</li>
+      <li>No he leído el contenido de tus documentos personales: he trabajado con nombres, tamaños y fechas.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== AYUDA ===== -->
+<section class="view" id="ayuda">
+  <h2 class="st">En qué te puedo ayudar, concretamente</h2>
+  <p class="sub">Nada de ejemplos genéricos: esto sale de lo que he visto en <b>tu</b> ordenador y tu negocio. Cada caso trae la frase exacta que puedes escribirme — pulsa "Copiar" y pégamela.</p>
+
+  <div class="usecase">
+    <div class="top"><h4>Escribirte guiones de Reels a partir de una plantilla</h4><span class="badge">Listo ya</span></div>
+    <p class="why">He visto 62 guiones reescritos desde cero. Con una plantilla y tu banco de ganchos, esto pasa de horas a minutos.</p>
+    <div class="saybox"><em>"Escríbeme 3 guiones para Reel de mi producto usando la plantilla, con este gancho: …"</em><button class="cp">Copiar</button></div>
+  </div>
+
+  <div class="usecase">
+    <div class="top"><h4>Organizar tu banco de vídeo en bruto</h4><span class="badge">Listo ya</span></div>
+    <p class="why">47 GB sin clasificar, con tomas fallidas mezcladas con material bueno.</p>
+    <div class="saybox"><em>"Organízame el banco de vídeo por producto y fecha, y dime qué parece descartable antes de borrar nada."</em><button class="cp">Copiar</button></div>
+  </div>
+
+  <div class="usecase">
+    <div class="top"><h4>Consolidar tus exportaciones de pedidos</h4><span class="badge">Listo ya</span></div>
+    <p class="why">34 CSV de pedidos sueltos en Descargas. Puedo unificarlos en un histórico único.</p>
+    <div class="saybox"><em>"Coge todas las exportaciones de pedidos de Descargas y hazme un histórico en una sola hoja."</em><button class="cp">Copiar</button></div>
+  </div>
+
+  <div class="usecase">
+    <div class="top"><h4>Organizar tus facturas por trimestre</h4><span class="badge">Listo ya</span></div>
+    <p class="why">Facturas repartidas en tres sitios. Puedo ordenarlas para que se las pases fácil a tu gestoría — sin tomar ninguna decisión fiscal.</p>
+    <div class="saybox"><em>"Organízame las facturas por trimestre en una sola carpeta, sin tocar el contenido."</em><button class="cp">Copiar</button></div>
+  </div>
+
+  <div class="usecase">
+    <div class="top"><h4>Ver tus pedidos y métricas directamente</h4><span class="badge">Falta autorizar navegador</span></div>
+    <p class="why">En cuanto autorices el navegador, dejo de depender de que exportes CSV a mano y puedo consultar Shopify y tus redes directamente.</p>
+    <div class="saybox"><em>"Entra en mi tienda y dime cuántos pedidos hay pendientes de enviar."</em><button class="cp">Copiar</button></div>
+  </div>
+
+  <div class="usecase">
+    <div class="top"><h4>Responder consultas repetitivas de clientes</h4><span class="badge">Falta autorizar correo</span></div>
+    <p class="why">Con el correo conectado, puedo prepararte respuestas a las preguntas que más se repiten (envíos, tallas, devoluciones).</p>
+    <div class="saybox"><em>"Busca en mi correo las consultas de clientes de esta semana y prepárame una respuesta para cada una."</em><button class="cp">Copiar</button></div>
+  </div>
+
+  <div class="usecase">
+    <div class="top"><h4>Explicarte contratos o condiciones de proveedores</h4><span class="badge">Listo ya</span></div>
+    <p class="why">Condiciones de tu proveedor de dropshipping, términos de una pasarela de pago, etc. Te lo traduzco a lenguaje llano.</p>
+    <div class="saybox"><em>"Explícame este documento como si no supiera nada del tema y dime qué me afecta a mí."</em><button class="cp">Copiar</button></div>
+  </div>
+</section>
+
+<!-- ===== MEJORAS ===== -->
+<section class="view" id="mejoras">
+  <h2 class="st">Mejoras propuestas, ordenadas por lo que más te compensa</h2>
+  <p class="sub">"Quién" indica si lo hago yo o si necesita que actúes tú. Empieza por arriba.</p>
+
+  <div class="twrap">
+    <table class="t">
+      <thead><tr><th>Mejora</th><th>Por qué</th><th>Impacto</th><th>Esfuerzo</th><th>Quién</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>Hacer copia de seguridad</b></td>
+          <td>No hay ninguna. Es el único riesgo grave del informe: material de producto y facturación sin respaldo.</td>
+          <td><span class="pill p-alto">Alto</span></td><td><span class="pill p-bajo">30 min</span></td>
+          <td><span class="pill p-tu">Tú</span></td>
+        </tr>
+        <tr>
+          <td><b>Autorizar el navegador (Shopify/redes)</b></td>
+          <td>Desbloquea ver pedidos y métricas sin exportar CSV a mano.</td>
+          <td><span class="pill p-alto">Alto</span></td><td><span class="pill p-bajo">2 min</span></td>
+          <td><span class="pill p-tu">Tú</span></td>
+        </tr>
+        <tr>
+          <td><b>Plantilla de guiones + banco de ganchos</b></td>
+          <td>Convierte horas de reescritura en una frase por vídeo.</td>
+          <td><span class="pill p-alto">Alto</span></td><td><span class="pill p-medio">1 sesión</span></td>
+          <td><span class="pill p-claude">Claude</span></td>
+        </tr>
+        <tr>
+          <td><b>Organizar el banco de vídeo en bruto</b></td>
+          <td>Recupera tiempo de búsqueda y espacio en disco.</td>
+          <td><span class="pill p-medio">Medio</span></td><td><span class="pill p-medio">1 sesión</span></td>
+          <td><span class="pill p-claude">Claude</span></td>
+        </tr>
+        <tr>
+          <td><b>Consolidar exportaciones de pedidos</b></td>
+          <td>Un histórico único en vez de 34 CSV sueltos.</td>
+          <td><span class="pill p-medio">Medio</span></td><td><span class="pill p-bajo">20 min</span></td>
+          <td><span class="pill p-claude">Claude</span></td>
+        </tr>
+        <tr>
+          <td><b>Organizar facturas por trimestre</b></td>
+          <td>Se lo pasas a tu gestoría en un clic en vez de rebuscar en tres sitios.</td>
+          <td><span class="pill p-medio">Medio</span></td><td><span class="pill p-bajo">20 min</span></td>
+          <td><span class="pill p-claude">Claude</span></td>
+        </tr>
+        <tr>
+          <td><b>Autorizar correo</b></td>
+          <td>Permite gestionar consultas de clientes repetitivas.</td>
+          <td><span class="pill p-medio">Medio</span></td><td><span class="pill p-bajo">2 min</span></td>
+          <td><span class="pill p-tu">Tú</span></td>
+        </tr>
+        <tr>
+          <td><b>Activar calendario</b></td>
+          <td>Para el calendario de publicaciones y vencimientos.</td>
+          <td><span class="pill p-medio">Medio</span></td><td><span class="pill p-bajo">2 min</span></td>
+          <td><span class="pill p-tu">Tú</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="group">Tareas automáticas que te propongo (ninguna activa todavía)</h3>
+  <div class="twrap">
+    <table class="t">
+      <thead><tr><th>Tarea</th><th>Qué haría</th><th>Cuándo</th><th>Requiere</th></tr></thead>
+      <tbody>
+        <tr><td>Recordatorio de facturación trimestral</td><td>Avisarte y dejarte la carpeta del trimestre lista antes de la fecha límite.</td><td>Primeros días de cada trimestre</td><td>Ya es posible</td></tr>
+        <tr><td>Resumen semanal de pedidos</td><td>Cuántos pedidos, pendientes de enviar, incidencias detectadas.</td><td>Lunes por la mañana</td><td>Navegador (Shopify)</td></tr>
+        <tr><td>Revisión mensual del banco de vídeo</td><td>Avisarte de material que lleva meses sin usarse y podría archivarse.</td><td>Primer lunes de mes</td><td>Ya es posible</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== PLAN ===== -->
+<section class="view" id="plan">
+  <h2 class="st">Tus próximas 4 semanas</h2>
+  <p class="sub">Realista, sin agobios. Una cosa nueva por semana.</p>
+
+  <div class="week">
+    <div class="n">Semana 1 · Confianza</div>
+    <h4>Úsame para cosas pequeñas y reales de Velorva.es</h4>
+    <ul>
+      <li>Haz la copia de seguridad (lo primero de todo).</li>
+      <li>Autoriza el navegador para Shopify y redes — son dos minutos y cambia mucho.</li>
+      <li>Pídeme al menos un guion o una tarea de organización al día.</li>
+      <li>Cuando no entiendas algo, dime: <em>"explícamelo como si no supiera nada de informática"</em>.</li>
+    </ul>
+  </div>
+
+  <div class="week w2">
+    <div class="n">Semana 2 · Orden</div>
+    <h4>Pon el negocio en orden conmigo</h4>
+    <ul>
+      <li>Sesión de organización del banco de vídeo en bruto.</li>
+      <li>Montamos la plantilla de guiones y el banco de ganchos.</li>
+      <li>Organizamos las facturas por trimestre.</li>
+      <li>Usa el proyecto "Velorva.es" en vez de chats sueltos.</li>
+    </ul>
+  </div>
+
+  <div class="week w3">
+    <div class="n">Semana 3 · Automatización</div>
+    <h4>Que trabaje sin que me lo pidas</h4>
+    <ul>
+      <li>Apunta qué me pides más de tres veces igual (guiones, seguimiento de pedidos, recordatorios).</li>
+      <li>Activamos la primera tarea programada (probablemente el recordatorio de facturación).</li>
+      <li>Autoriza correo y calendario si te han hecho falta.</li>
+    </ul>
+  </div>
+
+  <div class="week w4">
+    <div class="n">Semana 4 · Criterio</div>
+    <h4>Pásame a segunda opinión</h4>
+    <ul>
+      <li>Antes de lanzar una campaña o cambiar el producto, pídeme que busque los fallos del plan.</li>
+      <li>Revisamos qué ha funcionado del mes y qué no.</li>
+      <li>Si el negocio crece, valora con Javier qué automatización de fondo tiene sentido en la infraestructura técnica — sin mezclarla con este Claude de uso diario.</li>
+    </ul>
+  </div>
+
+  <div class="callout"><b>Lo primero que deberías pedirme mañana:</b><br>
+    1. "Ayúdame a montar la copia de seguridad de mi carpeta de Velorva."<br>
+    2. "Organízame el banco de vídeo por producto y fecha."<br>
+    3. "Escríbeme 3 guiones de Reel para mi producto con este gancho: …"
+  </div>
+</section>
+
+</main>
+
+<footer>Informe generado por Claude en la primera sesión · Versión DEMO con datos de ejemplo para Velorva.es</footer>
+
+<script>
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+
+  document.querySelectorAll('.cp').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const t = b.parentElement.querySelector('em').textContent.replace(/^"|"$/g,'');
+      const done = ()=>{ b.textContent='¡Copiado!'; setTimeout(()=>b.textContent='Copiar',1600); };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t).then(done).catch(()=>{
+          const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta);
+          ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta); done();
+        });
+      } else {
+        const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta);
+        ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta); done();
+      }
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude de 0 a experto · Informe y configurador</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#131722; --panel2:#171c29; --border:#232a3a;
+    --text:#e8ecf4; --muted:#8b93a7; --accent:#7c9eff; --good:#5eead4;
+    --warn:#f3b95f; --danger:#f37272; --purple:#c084fc;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 20% -10%, #1a2036 0%, var(--bg) 60%);
+    color:var(--text); font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    line-height:1.55; padding-bottom:60px;
+  }
+  code{ background:rgba(255,255,255,0.07); padding:1px 5px; border-radius:4px; font-size:0.92em; }
+  header{ padding:44px 6vw 26px; border-bottom:1px solid var(--border); }
+  header .kicker{ color:var(--good); font-size:12.5px; letter-spacing:2px; text-transform:uppercase; font-weight:700; }
+  header h1{ font-size:clamp(24px,3.6vw,38px); margin:8px 0 10px; letter-spacing:-0.5px; }
+  header p{ color:var(--muted); max-width:820px; font-size:15px; margin:0; }
+  .stats{ display:flex; gap:12px; flex-wrap:wrap; margin-top:24px; }
+  .stat{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px 18px; min-width:120px; }
+  .stat .num{ font-size:25px; font-weight:700; color:var(--good); }
+  .stat .lbl{ font-size:12px; color:var(--muted); margin-top:2px; }
+
+  nav.tabs{ position:sticky; top:0; z-index:60; background:rgba(11,13,18,0.94); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border); padding:0 6vw; display:flex; gap:2px; overflow-x:auto; }
+  nav.tabs button{ background:none; border:none; color:var(--muted); font-size:14px; font-weight:600;
+    padding:15px 16px; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  nav.tabs button.active{ color:var(--text); border-bottom-color:var(--accent); }
+  nav.tabs button:hover{ color:var(--text); }
+
+  main{ padding:32px 6vw 0; max-width:1250px; margin:0 auto; }
+  section.view{ display:none; animation:fade .3s ease; }
+  section.view.active{ display:block; }
+  @keyframes fade{ from{opacity:0;transform:translateY(6px);} to{opacity:1;transform:translateY(0);} }
+  h2.st{ font-size:21px; margin:0 0 6px; }
+  p.sub{ color:var(--muted); margin:0 0 24px; max-width:820px; font-size:14.5px; }
+  h3.group{ font-size:14px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin:32px 0 14px; }
+
+  .filters{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; }
+  .filters button{ background:var(--panel2); border:1px solid var(--border); color:var(--muted);
+    font-size:12.5px; font-weight:600; padding:7px 15px; border-radius:20px; cursor:pointer; }
+  .filters button.active{ background:var(--accent); color:#0b0d12; border-color:var(--accent); }
+  .filters button:hover:not(.active){ color:var(--text); }
+
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+  .item{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px 18px; display:flex; flex-direction:column; }
+  .item.hidden{ display:none; }
+  .item .top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .item h4{ margin:0; font-size:15px; }
+  .starb{ color:var(--warn); font-size:12px; margin-left:4px; }
+  .item .origin{ font-size:10.5px; text-transform:uppercase; letter-spacing:0.8px; font-weight:700;
+    padding:3px 8px; border-radius:8px; white-space:nowrap; }
+  .o-base{ background:rgba(255,255,255,0.06); color:var(--muted); }
+  .o-inst{ background:rgba(192,132,252,0.14); color:var(--purple); }
+  .o-prop{ background:rgba(94,234,212,0.13); color:var(--good); }
+  .item p.fn{ color:var(--muted); font-size:13px; margin:9px 0 12px; flex:1; }
+  .verdict{ font-size:12.5px; font-weight:600; padding:8px 11px; border-radius:9px; display:flex; gap:8px; align-items:flex-start; }
+  .v-si{ background:rgba(94,234,212,0.10); color:var(--good); }
+  .v-luego{ background:rgba(243,185,95,0.10); color:var(--warn); }
+  .v-no{ background:rgba(243,114,114,0.10); color:var(--danger); }
+  .verdict span{ font-weight:400; color:var(--muted); }
+  .v-si span{ color:rgba(94,234,212,0.75); }
+  .v-luego span{ color:rgba(243,185,95,0.75); }
+  .v-no span{ color:rgba(243,114,114,0.75); }
+
+  table.t{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  .twrap{ overflow-x:auto; border:1px solid var(--border); border-radius:14px; }
+  table.t th, table.t td{ padding:12px 14px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  table.t th{ background:var(--panel2); font-size:11.5px; text-transform:uppercase; letter-spacing:0.6px; color:var(--muted); }
+  table.t tr:last-child td{ border-bottom:none; }
+  .pill{ font-size:11px; font-weight:700; padding:2px 9px; border-radius:20px; white-space:nowrap; }
+  .p-on{ background:rgba(94,234,212,0.14); color:var(--good); }
+  .p-off{ background:rgba(255,255,255,0.06); color:var(--muted); }
+  .p-risk{ background:rgba(243,114,114,0.14); color:var(--danger); }
+  .p-mid{ background:rgba(243,185,95,0.14); color:var(--warn); }
+
+  /* Ruta */
+  .step{ background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--accent);
+    border-radius:12px; padding:16px 20px; margin-bottom:12px; }
+  .step .n{ color:var(--accent); font-weight:700; font-size:12px; letter-spacing:1px; text-transform:uppercase; }
+  .step h4{ margin:6px 0 8px; font-size:16px; }
+  .step ul{ margin:8px 0 0; padding-left:18px; color:var(--muted); font-size:13.5px; }
+  .step li{ margin-bottom:5px; }
+  .step .time{ float:right; font-size:11.5px; color:var(--muted); background:var(--panel2);
+    padding:3px 10px; border-radius:20px; border:1px solid var(--border); }
+  .step.s2{ border-left-color:var(--good); } .step.s2 .n{ color:var(--good); }
+  .step.s3{ border-left-color:var(--warn); } .step.s3 .n{ color:var(--warn); }
+  .step.s4{ border-left-color:var(--purple); } .step.s4 .n{ color:var(--purple); }
+
+  /* Configurador */
+  .cfg-wrap{ display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start; }
+  @media(max-width:940px){ .cfg-wrap{ grid-template-columns:1fr; } }
+  .q{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  .q > label.qt{ display:block; font-weight:700; font-size:14px; margin-bottom:4px; }
+  .q .hint{ color:var(--muted); font-size:12.5px; margin-bottom:11px; }
+  .opts{ display:flex; flex-direction:column; gap:7px; }
+  .opts.row{ flex-direction:row; flex-wrap:wrap; }
+  .opt{ display:flex; gap:9px; align-items:flex-start; background:var(--panel2); border:1px solid var(--border);
+    border-radius:10px; padding:9px 12px; cursor:pointer; font-size:13.3px; transition:border-color .15s; }
+  .opt:hover{ border-color:var(--accent); }
+  .opt input{ margin-top:3px; accent-color:var(--accent); flex:none; }
+  .opt b{ display:block; font-weight:600; }
+  .opt em{ font-style:normal; color:var(--muted); font-size:12.3px; }
+  .opt.sel{ border-color:var(--good); background:rgba(94,234,212,0.06); }
+
+  .out{ position:sticky; top:70px; }
+  .out .head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap; }
+  .out h3{ margin:0; font-size:16px; }
+  .btn{ background:var(--accent); color:#0b0d12; border:none; border-radius:9px; padding:9px 16px;
+    font-weight:700; font-size:13px; cursor:pointer; }
+  .btn:hover{ filter:brightness(1.1); }
+  .btn.ghost{ background:var(--panel2); color:var(--text); border:1px solid var(--border); }
+  pre#promptOut{ background:#0d1017; border:1px solid var(--border); border-radius:14px; padding:18px;
+    white-space:pre-wrap; word-wrap:break-word; font-size:12.3px; line-height:1.6; color:#cfd8ea;
+    max-height:62vh; overflow-y:auto; font-family:'Cascadia Code',Consolas,monospace; margin:0; }
+  .note{ background:rgba(124,158,255,0.08); border:1px solid rgba(124,158,255,0.25); border-radius:12px;
+    padding:13px 16px; font-size:13px; color:var(--text); margin-bottom:18px; }
+  .note b{ color:var(--accent); }
+  .warnbox{ background:rgba(243,114,114,0.07); border:1px solid rgba(243,114,114,0.25); border-radius:12px;
+    padding:13px 16px; font-size:13px; margin-bottom:18px; }
+  .warnbox b{ color:var(--danger); }
+  footer{ text-align:center; color:var(--muted); font-size:12px; padding:44px 6vw 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">Informe de configuración · Claude Cowork · Enfocado para Velorva.es</div>
+  <h1>Todo lo que tengo instalado, y cómo montarlo desde cero para ti</h1>
+  <p>Esto va dirigido a ti: propietario, jefe, responsable de marketing y autónomo de <b>Velorva.es</b> (tienda online de un solo producto, marketing en vídeo corto). Primera parte: inventario real de skills, extensiones y configuración, con veredicto honesto de qué te sirve desde ya para tu negocio. Segunda parte: un configurador que genera el prompt exacto para pegar en tu Claude nuevo — ya orientado a marketing, pedidos, atención al cliente y a tu situación como autónomo. La parte técnica del servidor de Velorva.es la sigue llevando Javier; esto es tu Claude personal para el día a día del negocio.</p>
+  <div class="stats">
+    <div class="stat"><div class="num">19</div><div class="lbl">skills en el sistema</div></div>
+    <div class="stat"><div class="num">2</div><div class="lbl">plugins instalados</div></div>
+    <div class="stat"><div class="num">14+</div><div class="lbl">servidores MCP / extensiones</div></div>
+    <div class="stat"><div class="num">10</div><div class="lbl">tareas programadas (3 activas)</div></div>
+    <div class="stat"><div class="num">685</div><div class="lbl">sesiones acumuladas</div></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="skills">1 · Skills</button>
+  <button class="tab-btn" data-tab="ext">2 · Extensiones y MCP</button>
+  <button class="tab-btn" data-tab="conf">3 · Configuración</button>
+  <button class="tab-btn" data-tab="ruta">4 · Ruta 0 → experto</button>
+  <button class="tab-btn" data-tab="cfg">5 · Configurador ▸ prompt</button>
+</nav>
+
+<main>
+
+<!-- ============ SKILLS ============ -->
+<section class="view active" id="skills">
+  <h2 class="st">Skills instaladas: qué hace cada una y si la recomiendo para empezar</h2>
+  <p class="sub">Tres orígenes: <b style="color:var(--muted)">base</b> (viene de fábrica con Claude), <b style="color:var(--purple)">plugin</b> (paquete instalado) y <b style="color:var(--good)">propia</b> (añadida o construida a medida). El veredicto general es para cualquier principiante; la estrella ★ marca las que más te van a servir a ti llevando Velorva.es en solitario.</p>
+
+  <div class="filters" id="skFilters">
+    <button class="active" data-f="all">Todas (29)</button>
+    <button data-f="star">★ Para tu negocio</button>
+    <button data-f="si">✓ Sí, desde el día 1</button>
+    <button data-f="luego">◑ Más adelante</button>
+    <button data-f="no">✕ No para empezar</button>
+    <button data-f="base">Solo base</button>
+    <button data-f="prop">Solo propias</button>
+    <button data-f="plugin">Solo de plugin</button>
+  </div>
+
+  <div class="grid" id="skGrid"></div>
+</section>
+
+<!-- ============ EXTENSIONES ============ -->
+<section class="view" id="ext">
+  <h2 class="st">Extensiones, conectores y servidores MCP</h2>
+  <p class="sub">Las skills son "recetas"; las extensiones son "manos". Sin ellas Claude solo habla — con ellas toca tu ordenador, tu navegador y tus cuentas. Aquí es donde hay que ir con cabeza, porque el nivel de acceso es real. Marcadas con ★ las que más importan para llevar Velorva.es.</p>
+
+  <div class="warnbox"><b>Regla de oro para un principiante:</b> empieza solo con acceso a <em>una</em> carpeta concreta. Nada de control total del PC ni de PowerShell el primer día. Se amplía cuando ya entiendes qué hace Claude con ese acceso.</div>
+
+  <div class="twrap">
+    <table class="t">
+      <thead><tr><th>Extensión</th><th>Qué te permite</th><th>Riesgo</th><th>¿Día 1?</th></tr></thead>
+      <tbody>
+        <tr><td><b>★ Tienda online (Shopify)</b></td><td>Consultar pedidos, stock y estado del producto — vía navegador (Claude en Chrome) mientras no haya conector directo instalado.</td><td><span class="pill p-mid">Medio</span></td><td>Sí — es el corazón del negocio</td></tr>
+        <tr><td><b>★ Redes sociales / TikTok, Instagram</b></td><td>Leer comentarios, revisar métricas de tus vídeos, apoyar la redacción de guiones para Reels.</td><td><span class="pill p-mid">Medio</span></td><td>Sí, para marketing</td></tr>
+        <tr><td><b>★ Facturación electrónica / autónomos</b></td><td>Organizar y revisar facturas emitidas y recibidas de cara a tus obligaciones trimestrales (no sustituye a tu gestoría).</td><td><span class="pill p-mid">Medio</span></td><td>Sí, en modo lectura/organización</td></tr>
+        <tr><td><b>Sistema de archivos</b> <code>filesystem</code></td><td>Leer, escribir y organizar archivos de una carpeta que tú eliges.</td><td><span class="pill p-on">Bajo</span></td><td>Sí — es la base de todo</td></tr>
+        <tr><td><b>Shell / sandbox Linux</b></td><td>Ejecutar código y scripts en un entorno aislado, sin tocar tu PC.</td><td><span class="pill p-on">Bajo</span></td><td>Sí — aislado por diseño</td></tr>
+        <tr><td><b>Tareas programadas</b></td><td>Que algo se ejecute solo cada día/semana sin que lo pidas (ej. calendario de publicaciones).</td><td><span class="pill p-on">Bajo</span></td><td>Sí, a partir de la semana 2</td></tr>
+        <tr><td><b>Artefactos vivos</b></td><td>Páginas HTML guardadas que se reabren y refrescan datos solas (ej. panel de pedidos).</td><td><span class="pill p-on">Bajo</span></td><td>Sí</td></tr>
+        <tr><td><b>Claude en Chrome</b></td><td>Navegar, leer y rellenar formularios — tu puerta de entrada a Shopify y redes hasta tener conectores directos.</td><td><span class="pill p-mid">Medio</span></td><td>Sí, con supervisión</td></tr>
+        <tr><td><b>YouTube transcript</b></td><td>Sacar la transcripción de un vídeo de referencia para resumirlo o inspirarte.</td><td><span class="pill p-on">Bajo</span></td><td>Sí — victoria fácil</td></tr>
+        <tr><td><b>Gmail / Drive / Calendar</b></td><td>Leer correo de clientes/proveedores, buscar documentos, consultar tu agenda.</td><td><span class="pill p-mid">Medio</span></td><td>Sí, empezando por solo lectura</td></tr>
+        <tr><td><b>Control del escritorio</b> <code>computer-use</code></td><td>Ver la pantalla y mover ratón/teclado en apps nativas (ej. tu editor de vídeo).</td><td><span class="pill p-mid">Medio</span></td><td>Semana 3+, con permisos por app</td></tr>
+        <tr><td><b>Windows-MCP</b></td><td>Control profundo de Windows: procesos, registro, portapapeles, ficheros.</td><td><span class="pill p-risk">Alto</span></td><td>No — déjaselo a Javier en la parte técnica</td></tr>
+        <tr><td><b>PowerShell MCP</b></td><td>Ejecutar comandos reales en tu Windows, con lista blanca.</td><td><span class="pill p-risk">Alto</span></td><td>No — déjaselo a Javier en la parte técnica</td></tr>
+        <tr><td><b>Registro de conectores</b></td><td>Buscar e instalar conectores nuevos (Shopify, Slack, Notion...).</td><td><span class="pill p-on">Bajo</span></td><td>Sí — para descubrir qué existe</td></tr>
+        <tr><td><b>Gestor de plugins/skills</b></td><td>Ver, instalar y crear paquetes de skills.</td><td><span class="pill p-on">Bajo</span></td><td>Sí</td></tr>
+        <tr><td><b>Info de sesiones</b></td><td>Leer el historial de tus propias conversaciones y auditarlas.</td><td><span class="pill p-mid">Medio</span></td><td>Más adelante</td></tr>
+        <tr><td><b>Paquete de producto</b> (14 conectores)</td><td>Slack, Notion, Linear, Asana, Figma, Jira, Amplitude, Intercom, ClickUp, Monday...</td><td><span class="pill p-mid">Medio</span></td><td>No, salvo que gestiones equipo con esas herramientas</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note" style="margin-top:20px;"><b>Nota:</b> la infraestructura de servidor de Velorva.es (Raspberry Pi / VPS, n8n, generación de vídeo) la diseña y mantiene Javier por separado. Tu Claude aquí no necesita tocar esa parte — se centra en marketing, pedidos y gestión.</div>
+</section>
+
+<!-- ============ CONFIGURACION ============ -->
+<section class="view" id="conf">
+  <h2 class="st">La configuración que no se ve (y es la que más cambia el resultado)</h2>
+  <p class="sub">Las skills se ven en un menú. Esto no — y sin embargo es lo que hace que Claude deje de ser genérico.</p>
+
+  <h3 class="group">Capas de configuración</h3>
+  <div class="grid">
+    <div class="item"><div class="top"><h4>Preferencias personales</h4><span class="origin o-base">Base</span></div>
+      <p class="fn">Instrucciones permanentes sobre tono, idioma y longitud. En esta instalación: "sé conciso y directo, sin explicación innecesaria".</p>
+      <div class="verdict v-si">✓ Día 1 <span>— 2 minutos, efecto inmediato en cada respuesta.</span></div></div>
+
+    <div class="item"><div class="top"><h4>Vocabulario compartido con Javier</h4><span class="origin o-prop">Propia</span></div>
+      <p class="fn">En el proyecto de Velorva.es ya se usa: <code>entorno</code> = el ordenador/dispositivo local, <code>patas</code> = la red local (LAN), <code>alas</code> = internet y APIs externas. Adoptarlo te deja hablar con Claude en los mismos términos que usa Javier cuando os coordinéis.</p>
+      <div class="verdict v-si">✓ Día 1 <span>— cuesta un párrafo y evita confusiones cuando Javier y tú habléis del mismo sistema.</span></div></div>
+
+    <div class="item"><div class="top"><h4>Aviso sobre temas fiscales</h4><span class="origin o-base">Base</span></div>
+      <p class="fn">Como autónomo, Claude puede ayudarte a organizar facturas y recordarte plazos, pero <b>no es tu gestoría</b>: para IVA, IRPF o modelos trimestrales, la decisión final es de un profesional.</p>
+      <div class="verdict v-si">✓ Día 1 <span>— déjalo dicho para evitar depender de Claude en algo que no le corresponde.</span></div></div>
+
+    <div class="item"><div class="top"><h4>Proyectos con memoria</h4><span class="origin o-base">Base</span></div>
+      <p class="fn">Un <code>memory.md</code> que persiste entre sesiones: recuerda cliente, decisiones y estado. Aquí existe el proyecto "Viguri" (cliente Velorva.es).</p>
+      <div class="verdict v-si">✓ Día 1 <span>— es el mayor salto de calidad por menos esfuerzo.</span></div></div>
+
+    <div class="item"><div class="top"><h4>Tareas programadas</h4><span class="origin o-base">Base</span></div>
+      <p class="fn">10 definidas aquí, 3 activas ahora mismo: reconciliación horaria de datos, refresco cada 2h y diagnóstico de salud los lunes.</p>
+      <div class="verdict v-luego">◑ Semana 2 <span>— primero entiende qué se repite en tu semana.</span></div></div>
+
+    <div class="item"><div class="top"><h4>Carpeta de trabajo conectada</h4><span class="origin o-base">Base</span></div>
+      <p class="fn">La carpeta del PC donde Claude puede leer y escribir. Todo lo que produce aterriza ahí.</p>
+      <div class="verdict v-si">✓ Día 1 <span>— sin esto, todo se queda dentro del chat.</span></div></div>
+
+    <div class="item"><div class="top"><h4>Verificación obligatoria</h4><span class="origin o-prop">Propia</span></div>
+      <p class="fn">Una regla escrita: no dar nada por terminado sin comprobarlo (compilar, ejecutar, simular). Es lo que separa un juguete de algo fiable.</p>
+      <div class="verdict v-si">✓ Día 1 <span>— cuesta una frase y evita el 90% de los sustos.</span></div></div>
+  </div>
+
+  <h3 class="group">Tareas programadas de esta instalación</h3>
+  <div class="twrap">
+    <table class="t">
+      <thead><tr><th>Tarea</th><th>Frecuencia</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Reconciliación de triaje desde base de datos remota</td><td>Cada hora</td><td><span class="pill p-on">Activa</span></td></tr>
+        <tr><td>Detectar sesiones nuevas, resumirlas e incorporarlas</td><td>Cada 2 horas</td><td><span class="pill p-on">Activa</span></td></tr>
+        <tr><td>Diagnóstico de salud de dos repositorios (solo lectura)</td><td>Lunes 09:01</td><td><span class="pill p-on">Activa</span></td></tr>
+        <tr><td>Sincronizar repo público sin datos personales</td><td>Cada hora</td><td><span class="pill p-off">Pausada</span></td></tr>
+        <tr><td>Consolidación nocturna de memoria de proyectos</td><td>Puntual 03:30</td><td><span class="pill p-off">Pausada</span></td></tr>
+        <tr><td>Comprobación de cifrado de disco</td><td>Cada 15 min</td><td><span class="pill p-off">Completada</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ RUTA ============ -->
+<section class="view" id="ruta">
+  <h2 class="st">De cero a configuración experta, en 4 fases</h2>
+  <p class="sub">Este es el atajo. La instalación de referencia tardó cientos de sesiones en llegar aquí por ensayo y error; siguiendo este orden se recorre en unas semanas.</p>
+
+  <div class="step">
+    <span class="time">~30 min</span>
+    <div class="n">Fase 1 · Día 1</div>
+    <h4>Que Claude deje de ser un chat</h4>
+    <ul>
+      <li>Conectar <b>una carpeta</b> del ordenador (por ejemplo, "Velorva" con tus vídeos, fotos de producto y facturas). Nada más.</li>
+      <li>Escribir las <b>preferencias personales</b>: idioma, tono, longitud. Ej: "responde en español, conciso, sin preámbulos".</li>
+      <li>Añadir la <b>regla de verificación</b>: "antes de decir que algo está terminado, compruébalo y dime cómo lo comprobaste".</li>
+      <li>Primera prueba real: pedirle un guion corto para un Reel de tu producto, o que organice las fotos que ya tienes en esa carpeta.</li>
+    </ul>
+  </div>
+
+  <div class="step s2">
+    <span class="time">Semana 1</span>
+    <div class="n">Fase 2 · Contexto</div>
+    <h4>Dejar de repetirte</h4>
+    <ul>
+      <li>Crear un <b>proyecto con memoria</b> llamado "Velorva.es" que recuerde tu producto, tu tono de marca y tus decisiones.</li>
+      <li>Activar 2-3 <b>conectores de lectura</b>: correo, tienda (vía navegador), documentos en la nube.</li>
+      <li>Instalar las skills de arranque: <code>optimizador-prompts</code> (para pedir mejores guiones y copys) y <code>entrevistador-procesos</code> (para que te pregunte antes de escribir contenido).</li>
+      <li>Usar <code>theme-factory</code> la primera vez que quieras un documento o panel con buen aspecto (ej. calendario de contenido).</li>
+    </ul>
+  </div>
+
+  <div class="step s3">
+    <span class="time">Semana 2-3</span>
+    <div class="n">Fase 3 · Automatización</div>
+    <h4>Que trabaje sin que se lo pidas</h4>
+    <ul>
+      <li>Apuntar durante unos días <b>qué le pides más de 3 veces igual</b> (guiones, respuestas a clientes, revisión de pedidos). Eso es lo que se automatiza.</li>
+      <li>Crear la primera <b>tarea programada</b>: revisión semanal de pedidos, o recordatorio de facturación antes del trimestre.</li>
+      <li>Empezar a pedirle <b>segunda opinión crítica</b> sobre tus campañas antes de publicarlas.</li>
+      <li>Activar el navegador para consultar Shopify y redes sociales directamente.</li>
+    </ul>
+  </div>
+
+  <div class="step s4">
+    <span class="time">Mes 2+</span>
+    <div class="n">Fase 4 · Sistemas propios</div>
+    <h4>Construir en vez de consumir</h4>
+    <ul>
+      <li>Convertir tus flujos repetidos (calendario de contenido, respuestas tipo) en <b>skills propias</b> con <code>skill-creator</code>.</li>
+      <li>Encadenar varias skills en un solo flujo con <code>skill-pipeline</code> (ej. idea → guion → miniaturas → calendario).</li>
+      <li>Si el negocio crece y quieres automatizar de verdad la generación de contenido o los pedidos, esa es la fase donde entra la infraestructura de servidor que lleva Javier — no antes. La lección de ese proyecto: mejor un servidor en la nube (VPS) que una cajita físicamente en casa, porque un solo punto de fallo en tu domicilio es un riesgo real para el negocio.</li>
+      <li>Montar paneles vivos que se refrescan solos en vez de pedir el mismo informe de ventas cada semana.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ CONFIGURADOR ============ -->
+<section class="view" id="cfg">
+  <h2 class="st">Configurador: decide y llévate el prompt</h2>
+  <p class="sub">Responde a la izquierda. A la derecha se construye solo el prompt para pegar en un Claude recién instalado en otro ordenador. Junto al prompt hay que adjuntar el archivo <code>lostal.md</code>.</p>
+
+  <div class="note"><b>Cómo se usa:</b> 1) elige las opciones · 2) pulsa <em>Copiar prompt</em> · 3) en el ordenador nuevo, abre Claude, adjunta <code>lostal.md</code> y pega el prompt en el primer mensaje. Claude se configurará, auditará ese ordenador y devolverá un informe visual <code>estudio.html</code>.</div>
+
+  <div class="cfg-wrap">
+    <div class="cfg-form">
+
+      <div class="q">
+        <label class="qt">¿Cómo se llama y a qué se dedica?</label>
+        <div class="hint">Para que el informe final vaya dirigido a alguien concreto.</div>
+        <input id="fName" type="text" placeholder="Nombre" style="width:100%;padding:10px 12px;background:var(--panel2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:13.5px;margin-bottom:8px;">
+        <input id="fRole" type="text" placeholder="Ej: propietario/a de Velorva.es, tienda online de un solo producto, autónomo" value="Propietario/a de Velorva.es — tienda online (Shopify) de un solo producto, marketing en vídeo corto, autónomo/a" style="width:100%;padding:10px 12px;background:var(--panel2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:13.5px;">
+      </div>
+
+      <div class="q">
+        <label class="qt">Perfil de uso principal</label>
+        <div class="hint">Marca el que más se le parezca. Define qué skills se le proponen.</div>
+        <div class="opts" data-name="perfil" data-type="radio">
+          <label class="opt"><input type="radio" name="perfil" value="ecommerce" checked><span><b>Dueño de e-commerce / marca propia</b><em>Tienda online de producto único, marketing en vídeo corto, autónomo</em></span></label>
+          <label class="opt"><input type="radio" name="perfil" value="creativo"><span><b>Creativo / contenido</b><em>Textos, diseño, vídeo, redes sociales</em></span></label>
+          <label class="opt"><input type="radio" name="perfil" value="negocio"><span><b>Gestión y negocio</b><em>Clientes, presupuestos, informes, seguimiento</em></span></label>
+          <label class="opt"><input type="radio" name="perfil" value="ofimatica"><span><b>Ofimática y vida diaria</b><em>Documentos, correo, organizar archivos, resúmenes</em></span></label>
+          <label class="opt"><input type="radio" name="perfil" value="tecnico"><span><b>Técnico / informática</b><em>Scripts, servidores, redes, automatización</em></span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <label class="qt">Aspectos de Velorva.es que quieres cubrir</label>
+        <div class="hint">Se reflejan como prioridades explícitas en el prompt.</div>
+        <div class="opts" data-name="negocio" data-type="check">
+          <label class="opt"><input type="checkbox" name="negocio" value="Marketing y guiones para vídeo corto (TikTok/Reels)" checked><span><b>Marketing y contenido</b><em>Guiones, copys, ideas de vídeo</em></span></label>
+          <label class="opt"><input type="checkbox" name="negocio" value="Atención al cliente y seguimiento de pedidos" checked><span><b>Pedidos y clientes</b><em>Seguimiento, respuestas, incidencias</em></span></label>
+          <label class="opt"><input type="checkbox" name="negocio" value="Organización de facturación y plazos como autónomo" checked><span><b>Facturación / autónomo</b><em>Organizar, no asesorar fiscalmente</em></span></label>
+          <label class="opt"><input type="checkbox" name="negocio" value="Automatización de la tienda a futuro (sin tocar la infraestructura de Javier)"><span><b>Automatización futura</b><em>Cuando el negocio crezca</em></span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <label class="qt">Nivel de acceso al ordenador</label>
+        <div class="hint">Cuanto más alto, más puede hacer — y más cuidado hay que tener.</div>
+        <div class="opts" data-name="acceso" data-type="radio">
+          <label class="opt"><input type="radio" name="acceso" value="carpeta" checked><span><b>Solo una carpeta</b><em>Recomendado para empezar. Lee y escribe únicamente ahí</em></span></label>
+          <label class="opt"><input type="radio" name="acceso" value="lectura"><span><b>Lectura amplia + escritura en una carpeta</b><em>Puede auditar el equipo, pero solo escribe en su zona</em></span></label>
+          <label class="opt"><input type="radio" name="acceso" value="total"><span><b>Control del equipo</b><em>Solo si la persona es técnica y entiende el riesgo</em></span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <label class="qt">Conectores a activar</label>
+        <div class="hint">Puedes marcar varios. Se piden en modo lectura primero.</div>
+        <div class="opts row" data-name="conect" data-type="check">
+          <label class="opt"><input type="checkbox" name="conect" value="Navegador (Claude en Chrome) — para Shopify y redes sociales" checked><span>Navegador (Shopify/redes)</span></label>
+          <label class="opt"><input type="checkbox" name="conect" value="Correo (Gmail/Outlook)" checked><span>Correo</span></label>
+          <label class="opt"><input type="checkbox" name="conect" value="Google Drive / OneDrive" checked><span>Nube</span></label>
+          <label class="opt"><input type="checkbox" name="conect" value="Calendario"><span>Calendario</span></label>
+          <label class="opt"><input type="checkbox" name="conect" value="Transcripciones de YouTube"><span>YouTube</span></label>
+          <label class="opt"><input type="checkbox" name="conect" value="Herramientas de equipo (Slack/Notion/Linear)"><span>Slack/Notion</span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <label class="qt">Skills de arranque</label>
+        <div class="hint">Las marcadas se instalan o activan durante la configuración.</div>
+        <div class="opts" data-name="skills" data-type="check">
+          <label class="opt"><input type="checkbox" name="skills" value="optimizador-prompts — convierte ideas desordenadas en instrucciones claras" checked><span><b>optimizador-prompts</b><em>Para que aprenda a pedir bien desde el principio</em></span></label>
+          <label class="opt"><input type="checkbox" name="skills" value="entrevistador-procesos — pregunta antes de construir algo complejo" checked><span><b>entrevistador-procesos</b><em>Evita que Claude se lance a ejecutar sin entender</em></span></label>
+          <label class="opt"><input type="checkbox" name="skills" value="theme-factory — aplica temas visuales a documentos y paneles" checked><span><b>theme-factory</b><em>Calendarios y paneles con buen aspecto sin diseñar</em></span></label>
+          <label class="opt"><input type="checkbox" name="skills" value="superpowers — modo riguroso: planificar y revisar antes de construir"><span><b>superpowers</b><em>Modo riguroso para proyectos de varias partes</em></span></label>
+          <label class="opt"><input type="checkbox" name="skills" value="skill-creator — crear skills propias a medida"><span><b>skill-creator</b><em>Solo si va a querer construir lo suyo (avanzado)</em></span></label>
+          <label class="opt"><input type="checkbox" name="skills" value="caveman — modo ultracomprimido para ahorrar tokens"><span><b>caveman</b><em>Respuestas ultracortas para ahorrar consumo</em></span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <label class="qt">Automatización desde el principio</label>
+        <div class="opts" data-name="auto" data-type="radio">
+          <label class="opt"><input type="radio" name="auto" value="ninguna"><span><b>Ninguna todavía</b><em>Primero observar qué se repite</em></span></label>
+          <label class="opt"><input type="radio" name="auto" value="propuesta" checked><span><b>Que proponga, sin activar</b><em>Recomendado: sugiere candidatas y decide la persona</em></span></label>
+          <label class="opt"><input type="radio" name="auto" value="diaria"><span><b>Un resumen diario ya activo</b><em>Brief de mañana con correo y agenda</em></span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <label class="qt">Tono y estilo de respuesta</label>
+        <div class="opts" data-name="tono" data-type="radio">
+          <label class="opt"><input type="radio" name="tono" value="didactico" checked><span><b>Didáctico</b><em>Explica el porqué. Ideal para principiantes</em></span></label>
+          <label class="opt"><input type="radio" name="tono" value="conciso"><span><b>Conciso y directo</b><em>Sin preámbulos ni relleno</em></span></label>
+          <label class="opt"><input type="radio" name="tono" value="tecnico"><span><b>Técnico</b><em>Da por sabidos los conceptos base</em></span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <label class="qt">Profundidad de la auditoría del ordenador</label>
+        <div class="opts" data-name="audit" data-type="radio">
+          <label class="opt"><input type="radio" name="audit" value="superficial" checked><span><b>Superficial y segura</b><em>Solo lectura: hardware, espacio, apps, carpetas grandes</em></span></label>
+          <label class="opt"><input type="radio" name="audit" value="media"><span><b>Media</b><em>Añade duplicados, descargas antiguas y tareas repetitivas detectadas</em></span></label>
+          <label class="opt"><input type="radio" name="audit" value="profunda"><span><b>Profunda</b><em>Incluye seguridad, cifrado, arranque y red. Solo perfil técnico</em></span></label>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="out">
+      <div class="head">
+        <h3>Prompt generado</h3>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="copyBtn">Copiar prompt</button>
+          <button class="btn ghost" id="dlBtn">Descargar .txt</button>
+        </div>
+      </div>
+      <pre id="promptOut"></pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>Generado desde el inventario real de una instalación de Claude Cowork · Adjunta <code>lostal.md</code> junto al prompt.</footer>
+
+<script>
+/* ---------- datos de skills ---------- */
+const SKILLS = [
+  {n:'docx', o:'base', f:'Crear y editar documentos de Word con formato real: índices, encabezados, tablas, control de cambios.', v:'si', d:'Casi todo el mundo necesita un Word en algún momento.'},
+  {n:'xlsx', o:'base', f:'Crear, leer y arreglar hojas de cálculo: fórmulas, limpieza de datos sucios, gráficos.', v:'si', d:'La que más tiempo ahorra en trabajo de oficina.'},
+  {n:'pptx', o:'base', f:'Montar presentaciones completas, o extraer el contenido de una que ya existe.', v:'si', d:'Directa y sin curva de aprendizaje.'},
+  {n:'pdf', o:'base', f:'Unir, separar, rellenar formularios, extraer texto y aplicar OCR a PDFs escaneados.', v:'si', d:'El OCR de documentos escaneados sorprende mucho al principio.'},
+  {n:'schedule', o:'base', f:'Crear tareas que se ejecutan solas: cada mañana, cada lunes, dentro de una hora.', v:'luego', d:'Muy potente, pero primero hay que saber qué se repite.'},
+  {n:'setup-cowork', o:'base', f:'Asistente guiado de puesta a punto: instala plugins según tu rol y conecta herramientas.', v:'si', d:'Literalmente el primer sitio al que ir.'},
+  {n:'morning', o:'base', f:'Un resumen matinal en HTML con lo que tienes por delante, o programado cada día laborable.', v:'luego', d:'Necesita correo y calendario conectados antes.'},
+  {n:'theme-factory', o:'base', f:'Aplica temas visuales coherentes a documentos, paneles y presentaciones. 10 temas listos.', v:'si', d:'Convierte un resultado feo en uno presentable sin saber diseñar.'},
+  {n:'web-artifacts-builder', o:'base', f:'Construye interfaces web complejas con React, Tailwind y componentes ya hechos.', v:'no', d:'Solo tiene sentido si vas a construir aplicaciones.'},
+  {n:'skill-creator', o:'base', f:'Crear skills nuevas desde cero, mejorarlas y medir si se activan cuando toca.', v:'luego', d:'El salto de consumidor a constructor. Mes 2 en adelante.'},
+  {n:'consolidate-memory', o:'base', f:'Repasa la memoria acumulada: fusiona duplicados, corrige datos viejos, limpia el índice.', v:'luego', d:'Solo útil cuando ya hay memoria suficiente que limpiar.'},
+
+  {n:'optimizador-prompts', o:'prop', f:'Convierte una idea desordenada, una nota rápida o un dictado por voz en un prompt claro y estructurado.', v:'si', d:'La recomendación número 1: arregla el problema real de un principiante, que es no saber pedir.'},
+  {n:'entrevistador-procesos', o:'prop', f:'Te entrevista antes de construir nada: alcance, objetivo, formato, criterios de éxito.', v:'si', d:'Evita el clásico "me ha hecho algo que no era lo que quería".'},
+  {n:'superpowers', o:'prop', f:'Modo de trabajo riguroso: entender, planificar, detectar riesgos y definir calidad antes de construir.', v:'luego', d:'Muy recomendable en cuanto haya un proyecto de varias partes.'},
+  {n:'dynamic-workflows', o:'prop', f:'Lanza varios agentes con contextos limpios para procesar muchos elementos, comparar candidatos o auditar en paralelo.', v:'no', d:'Potentísima, pero abruma si no tienes ya volumen de trabajo real.'},
+  {n:'skill-pipeline', o:'prop', f:'Encadena varias skills en un solo movimiento: investigar → sintetizar → escribir el documento final.', v:'no', d:'Requiere entender bien qué hace cada skill por separado.'},
+  {n:'skill-pipeline-visual', o:'prop', f:'Lo mismo pero con un panel visual donde ves cada paso y puedes intervenir, saltar o repetir.', v:'no', d:'Versión avanzada de lo anterior.'},
+  {n:'caveman', o:'prop', f:'Modo de comunicación ultracomprimido: recorta ~75% del texto manteniendo la precisión técnica.', v:'luego', d:'Útil cuando empiezas a notar límites de consumo.'},
+  {n:'arthropod-terrarium', o:'prop', f:'Convierte tus proyectos en un terrario visual de artrópodos: cada especie un área, cada bicho un proyecto, el color su estado.', v:'no', d:'Hecha a medida de un ecosistema concreto; no sirve sin proyectos que mapear.'},
+
+  {n:'brainstorm', o:'plugin', f:'Explorar una idea de producto o una pregunta estratégica con un interlocutor que rebate.', v:'luego', d:'Buena aunque no seas de producto, si tienes decisiones que pensar.'},
+  {n:'write-spec', o:'plugin', f:'Convertir una idea vaga en un documento de especificación con objetivos, métricas y criterios.', v:'no', d:'Solo si trabajas en producto o software.'},
+  {n:'competitive-brief', o:'plugin', f:'Análisis de competencia: comparativa, dónde diferenciarse, material de venta.', v:'no', d:'Perfil de negocio concreto.'},
+  {n:'metrics-review', o:'plugin', f:'Revisión de métricas con tendencias, comparación contra objetivos y acciones recomendadas.', v:'no', d:'Necesita datos que un principiante no suele tener.'},
+  {n:'roadmap-update', o:'plugin', f:'Crear o repriorizar una hoja de ruta: qué entra, qué se mueve, qué se cae.', v:'no', d:'Perfil de gestión.'},
+  {n:'sprint-planning', o:'plugin', f:'Planificar un sprint: alcance, capacidad del equipo, prioridades y arrastre.', v:'no', d:'Solo equipos de desarrollo.'},
+  {n:'stakeholder-update', o:'plugin', f:'Redactar el mismo avance en tres versiones: dirección, equipo técnico y cliente.', v:'luego', d:'Útil para cualquiera que tenga que reportar a alguien.'},
+  {n:'synthesize-research', o:'plugin', f:'Convertir un montón de entrevistas, encuestas o tickets en temas ordenados por impacto.', v:'luego', d:'Muy buena para ordenar información dispersa, no solo research.'},
+  {n:'create-cowork-plugin', o:'plugin', f:'Crear un plugin propio desde cero para empaquetar tus skills y conectores.', v:'no', d:'Nivel avanzado, cuando ya tengas skills que empaquetar.'},
+  {n:'cowork-plugin-customizer', o:'plugin', f:'Adaptar un plugin existente a las herramientas concretas de tu organización.', v:'no', d:'Contexto de empresa.'}
+];
+
+const ORIGIN_LABEL = { base:'Base', prop:'Propia', plugin:'Plugin' };
+const VERDICT = {
+  si:  {cls:'v-si',   txt:'✓ Sí, desde el día 1'},
+  luego:{cls:'v-luego',txt:'◑ Más adelante'},
+  no:  {cls:'v-no',   txt:'✕ No para empezar'}
+};
+
+const STAR = new Set(['xlsx','pdf','optimizador-prompts','entrevistador-procesos','theme-factory','schedule','stakeholder-update','synthesize-research']);
+
+const grid = document.getElementById('skGrid');
+grid.innerHTML = SKILLS.map(s=>`
+  <div class="item" data-v="${s.v}" data-o="${s.o}" data-star="${STAR.has(s.n)?1:0}">
+    <div class="top"><h4>${s.n}${STAR.has(s.n)?' <span class="starb" title="Prioritaria para tu negocio">★</span>':''}</h4><span class="origin o-${s.o==='prop'?'prop':(s.o==='base'?'base':'inst')}">${ORIGIN_LABEL[s.o]}</span></div>
+    <p class="fn">${s.f}</p>
+    <div class="verdict ${VERDICT[s.v].cls}">${VERDICT[s.v].txt} <span>— ${s.d}</span></div>
+  </div>`).join('');
+
+document.querySelectorAll('#skFilters button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#skFilters button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const f = b.dataset.f;
+    document.querySelectorAll('#skGrid .item').forEach(it=>{
+      let show = f==='all'
+        || it.dataset.v===f
+        || (f==='star'&&it.dataset.star==='1')
+        || (f==='base'&&it.dataset.o==='base')
+        || (f==='prop'&&it.dataset.o==='prop')
+        || (f==='plugin'&&it.dataset.o==='plugin');
+      it.classList.toggle('hidden', !show);
+    });
+  });
+});
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+
+/* ---------- configurador ---------- */
+const PERFIL_TXT = {
+  ecommerce:'dueño de e-commerce y marca propia (tienda online de producto único, marketing en vídeo corto, autónomo)',
+  ofimatica:'ofimática y vida diaria (documentos, correo, organizar archivos, resúmenes)',
+  tecnico:'técnico / informática (scripts, servidores, redes, automatización)',
+  creativo:'creativo y de contenido (textos, diseño, vídeo, redes sociales)',
+  negocio:'gestión y negocio (clientes, presupuestos, informes, seguimiento)'
+};
+const ACCESO_TXT = {
+  carpeta:'Acceso limitado a UNA carpeta que la persona elija. No accedas a nada fuera de esa carpeta sin pedir permiso explícito.',
+  lectura:'Lectura amplia del equipo permitida para poder auditarlo, pero escritura ÚNICAMENTE dentro de la carpeta de trabajo designada.',
+  total:'Control del equipo permitido (la persona es técnica y asume el riesgo). Aun así, cualquier acción destructiva o irreversible se confirma antes.'
+};
+const TONO_TXT = {
+  didactico:'Didáctico: explica el porqué de cada paso en lenguaje llano, sin jerga innecesaria. Da por hecho que es la primera vez que usa una herramienta así.',
+  conciso:'Conciso y directo: sin preámbulos ni relleno. Ve al grano.',
+  tecnico:'Técnico: puedes dar por sabidos los conceptos base de informática.'
+};
+const AUTO_TXT = {
+  ninguna:'No crees ninguna tarea programada por ahora. Solo explica qué son y cuándo conviene usarlas.',
+  propuesta:'No actives nada automáticamente, pero al final PROPÓN 2-3 tareas programadas concretas que encajen con lo que hayas descubierto del ordenador, explicando qué haría cada una y con qué frecuencia.',
+  diaria:'Crea UNA tarea programada: un resumen matinal en días laborables con lo relevante del correo y la agenda. Confirma antes de crearla.'
+};
+const AUDIT_TXT = {
+  superficial:'Superficial y segura, SOLO LECTURA: características del equipo, espacio libre, sistema operativo, aplicaciones instaladas principales, y estructura y tamaño de las carpetas personales. No modifiques ni borres nada.',
+  media:'Media, SOLO LECTURA: lo anterior más archivos duplicados evidentes, descargas antiguas acumuladas, carpetas desordenadas y patrones de trabajo repetitivo que se puedan deducir de los nombres y fechas de los archivos. No modifiques ni borres nada.',
+  profunda:'Profunda, SOLO LECTURA: lo anterior más estado de seguridad (cifrado de disco, antivirus, actualizaciones pendientes), programas que arrancan con el sistema, y configuración de red. No modifiques ni borres nada, solo informa.'
+};
+
+function readForm(){
+  const g = n => document.querySelector(`input[name="${n}"]:checked`)?.value || '';
+  const gm = n => Array.from(document.querySelectorAll(`input[name="${n}"]:checked`)).map(x=>x.value);
+  return {
+    name: document.getElementById('fName').value.trim() || '[nombre]',
+    role: document.getElementById('fRole').value.trim() || '[a qué se dedica]',
+    perfil: g('perfil'), acceso: g('acceso'), tono: g('tono'),
+    auto: g('auto'), audit: g('audit'),
+    conect: gm('conect'), skills: gm('skills'), negocio: gm('negocio')
+  };
+}
+
+function buildPrompt(){
+  const d = readForm();
+  const conect = d.conect.length ? d.conect.map(c=>'   - '+c).join('\n') : '   - Ninguno por ahora.';
+  const skills = d.skills.length ? d.skills.map(s=>'   - '+s).join('\n') : '   - Ninguna adicional; usa solo las de fábrica.';
+  const negocio = d.negocio.length ? d.negocio.map(n=>'   - '+n).join('\n') : '   - Sin prioridades concretas todavía; propónmelas tú según lo que veas.';
+
+  return `Hola Claude. Es la primera vez que uso esta aplicación y quiero dejarla bien configurada desde el principio. Te adjunto el archivo lostal.md: léelo entero antes de hacer nada, porque contiene el manual de configuración, el orden de los pasos y los límites que debes respetar.
+
+## Quién soy
+- Nombre: ${d.name}
+- Ocupación: ${d.role}
+- Perfil de uso principal: ${PERFIL_TXT[d.perfil]}
+- Nivel: principiante con Claude y con agentes de IA.
+
+## Mi negocio: Velorva.es
+Soy el propietario/a, jefe, responsable de marketing y autónomo de Velorva.es: una tienda online (Shopify) de un solo producto, con marketing basado en vídeo corto (TikTok/Instagram Reels). Un desarrollador (Javier) me lleva por separado la parte técnica de infraestructura (servidor, automatización de fondo); tú te centras en mi día a día del negocio, no en esa infraestructura.
+
+Vocabulario que ya usamos en este proyecto y quiero que adoptes: "entorno" = mi ordenador/dispositivo local, "patas" = mi red local (LAN), "alas" = internet y APIs externas.
+
+Prioridades para mi negocio:
+${negocio}
+
+Ten en cuenta que no eres mi gestoría: puedes ayudarme a organizar facturas y recordarme plazos, pero las decisiones fiscales (IVA, IRPF, modelos trimestrales) las confirmo con un profesional.
+
+## Cómo quiero que me hables
+${TONO_TXT[d.tono]}
+Responde siempre en español.
+
+## Permisos que te doy
+${ACCESO_TXT[d.acceso]}
+Antes de cualquier acción que modifique, mueva o borre archivos, pídeme confirmación y explícame en una frase qué va a pasar.
+
+## Conectores que quiero activar
+${conect}
+Actívalos primero en modo lectura. Si alguno requiere que yo autorice algo, dime exactamente dónde tengo que pulsar.
+
+## Skills que quiero disponibles
+${skills}
+Si alguna no está instalada, dime cómo instalarla paso a paso.
+
+## Automatización
+${AUTO_TXT[d.auto]}
+
+## TAREA 1 — Configúrate
+Siguiendo el manual de lostal.md:
+1. Guarda mis preferencias de idioma, tono y longitud, y el vocabulario de Velorva.es.
+2. Añade esta regla permanente: "Antes de dar algo por terminado, verifícalo y dime cómo lo has verificado."
+3. Ayúdame a conectar la carpeta de trabajo de Velorva.es.
+4. Crea un proyecto con memoria llamado "Velorva.es" para mi negocio.
+5. Deja constancia de qué has configurado y qué ha quedado pendiente por falta de permisos.
+
+## TAREA 2 — Audítame el ordenador
+Nivel de auditoría solicitado: ${AUDIT_TXT[d.audit]}
+
+Investiga con ese alcance y averigua:
+- Qué tipo de trabajo hago con este ordenador para Velorva.es, deduciéndolo de lo que encuentres (vídeos, fotos de producto, exportaciones de la tienda, facturas...).
+- Qué tareas repetitivas o manuales de mi negocio podrías asumir tú (guiones, respuestas a clientes, seguimiento de pedidos, organización de facturas).
+- Qué desorden, duplicados o espacio desperdiciado hay.
+- Qué conectores, permisos o capacidades adicionales me convendría darte, y por qué, en función de lo que hayas encontrado en ESTE ordenador concreto (no consejos genéricos).
+- Qué límites tienes ahora mismo que me estén frenando.
+
+## TAREA 3 — Entrégame un informe visual
+Crea un archivo llamado estudio.html en mi carpeta de trabajo, autocontenido (sin dependencias externas salvo CDNs), pensado para que lo entienda alguien que empieza de cero. Debe tener pestañas y como mínimo:
+1. **Resumen** — qué es este ordenador y qué he averiguado de él para mi negocio, en lenguaje llano.
+2. **Estado de la configuración** — qué ha quedado activo, qué falta y qué límites tengo ahora mismo.
+3. **En qué te puedo ayudar** — casos de uso concretos para Velorva.es (marketing, pedidos, facturación), cada uno con un ejemplo de frase exacta que yo pueda escribirte para pedírtelo.
+4. **Mejoras propuestas** — ordenadas por impacto y por esfuerzo, distinguiendo lo que puedes hacer tú de lo que tengo que hacer yo.
+5. **Siguientes pasos** — un plan de 4 semanas realista para mi negocio.
+
+Usa lenguaje sencillo, evita tecnicismos sin explicar, y marca con claridad lo que es una recomendación frente a lo que es un hecho comprobado.
+
+Al final del todo, dime en 3 líneas qué es lo primero que debería pedirte mañana.`;
+}
+
+function render(){
+  document.getElementById('promptOut').textContent = buildPrompt();
+  document.querySelectorAll('.opt').forEach(o=>{
+    const inp = o.querySelector('input');
+    o.classList.toggle('sel', inp && inp.checked);
+  });
+}
+
+document.querySelectorAll('#cfg input').forEach(i=>{
+  i.addEventListener('input', render);
+  i.addEventListener('change', render);
+});
+
+document.getElementById('copyBtn').addEventListener('click', ()=>{
+  const t = buildPrompt();
+  const btn = document.getElementById('copyBtn');
+  const done = ()=>{ btn.textContent='¡Copiado!'; setTimeout(()=>btn.textContent='Copiar prompt',1800); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(done).catch(()=>fallback(t,done));
+  } else { fallback(t,done); }
+});
+function fallback(t,done){
+  const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta);
+  ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta); done();
+}
+
+document.getElementById('dlBtn').addEventListener('click', ()=>{
+  const blob = new Blob([buildPrompt()], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'prompt-configuracion-claude.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+render();
+</script>
+</body>
+</html>
